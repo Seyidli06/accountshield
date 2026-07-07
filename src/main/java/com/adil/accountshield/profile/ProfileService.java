@@ -1,6 +1,7 @@
 package com.adil.accountshield.profile;
 
 import com.adil.accountshield.user.User;
+import com.adil.accountshield.user.UserMapper;
 import com.adil.accountshield.user.UserRepository;
 import com.adil.accountshield.user.UserResponse;
 import org.springframework.http.HttpStatus;
@@ -11,9 +12,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class ProfileService {
 
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
-    public ProfileService(UserRepository userRepository) {
+    public ProfileService(
+            UserRepository userRepository,
+            UserMapper userMapper
+    ) {
         this.userRepository = userRepository;
+        this.userMapper = userMapper;
     }
 
     public UserResponse getMyProfile(String email) {
@@ -23,7 +29,7 @@ public class ProfileService {
                         "User not found"
                 ));
 
-        return toResponse(user);
+        return userMapper.toResponse(user);
     }
 
     public UserResponse updateMyProfile(
@@ -51,16 +57,6 @@ public class ProfileService {
 
         User savedUser = userRepository.save(user);
 
-        return toResponse(savedUser);
-    }
-
-    private UserResponse toResponse(User user) {
-        return new UserResponse(
-                user.getId(),
-                user.getName(),
-                user.getEmail(),
-                user.getRole(),
-                user.getStatus()
-        );
+        return userMapper.toResponse(savedUser);
     }
 }

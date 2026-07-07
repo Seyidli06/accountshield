@@ -3,6 +3,7 @@ package com.adil.accountshield.auth;
 import com.adil.accountshield.security.JwtService;
 import com.adil.accountshield.user.Role;
 import com.adil.accountshield.user.User;
+import com.adil.accountshield.user.UserMapper;
 import com.adil.accountshield.user.UserRepository;
 import com.adil.accountshield.user.UserResponse;
 import com.adil.accountshield.user.UserStatus;
@@ -17,15 +18,18 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final UserMapper userMapper;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService
+            JwtService jwtService,
+            UserMapper userMapper
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.userMapper = userMapper;
     }
 
     public UserResponse register(RegisterRequest request) {
@@ -48,7 +52,7 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
 
-        return toResponse(savedUser);
+        return userMapper.toResponse(savedUser);
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -82,15 +86,5 @@ public class AuthService {
         String token = jwtService.generateToken(user);
 
         return new AuthResponse(token, "Bearer");
-    }
-
-    private UserResponse toResponse(User user) {
-        return new UserResponse(
-                user.getId(),
-                user.getName(),
-                user.getEmail(),
-                user.getRole(),
-                user.getStatus()
-        );
     }
 }

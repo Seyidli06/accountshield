@@ -2,6 +2,7 @@ package com.adil.accountshield.admin;
 
 import com.adil.accountshield.user.Role;
 import com.adil.accountshield.user.User;
+import com.adil.accountshield.user.UserMapper;
 import com.adil.accountshield.user.UserRepository;
 import com.adil.accountshield.user.UserResponse;
 import com.adil.accountshield.user.UserStatus;
@@ -15,16 +16,18 @@ import java.util.List;
 public class AdminUserService {
 
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
-    public AdminUserService(UserRepository userRepository) {
+    public AdminUserService(
+            UserRepository userRepository,
+            UserMapper userMapper
+    ) {
         this.userRepository = userRepository;
+        this.userMapper = userMapper;
     }
 
     public List<UserResponse> getAllUsers() {
-        return userRepository.findAll()
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return userMapper.toResponseList(userRepository.findAll());
     }
 
     public UserResponse changeUserStatus(Long id, UserStatus status) {
@@ -34,7 +37,7 @@ public class AdminUserService {
 
         User savedUser = userRepository.save(user);
 
-        return toResponse(savedUser);
+        return userMapper.toResponse(savedUser);
     }
 
     public UserResponse changeUserRole(Long id, Role role) {
@@ -44,7 +47,7 @@ public class AdminUserService {
 
         User savedUser = userRepository.save(user);
 
-        return toResponse(savedUser);
+        return userMapper.toResponse(savedUser);
     }
 
     private User findUserById(Long id) {
@@ -53,15 +56,5 @@ public class AdminUserService {
                         HttpStatus.NOT_FOUND,
                         "User not found"
                 ));
-    }
-
-    private UserResponse toResponse(User user) {
-        return new UserResponse(
-                user.getId(),
-                user.getName(),
-                user.getEmail(),
-                user.getRole(),
-                user.getStatus()
-        );
     }
 }
