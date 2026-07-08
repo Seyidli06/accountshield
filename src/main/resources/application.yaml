@@ -6,9 +6,9 @@ spring:
     name: accountshield
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/accountshield_db
-    username: postgres
-    password: 12345
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/accountshield_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:12345}
 
   jpa:
     open-in-view: false
@@ -18,12 +18,13 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
 jwt:
-  secret: "accountshield-super-secret-key-for-jwt-signing-minimum-32-bytes"
-  expiration-ms: 86400000
+  secret: ${JWT_SECRET:accountshield-super-secret-key-for-jwt-signing-minimum-32-bytes}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
 
 app:
   admin:
-    name: Admin
-    email: admin@example.com
-    password: admin12345
+    name: ${DEFAULT_ADMIN_NAME:Admin}
+    email: ${DEFAULT_ADMIN_EMAIL:admin@example.com}
+    password: ${DEFAULT_ADMIN_PASSWORD:admin12345}
