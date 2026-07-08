@@ -2,6 +2,7 @@ package com.adil.accountshield.profile;
 
 import com.adil.accountshield.user.UserResponse;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,6 +27,18 @@ public class ProfileController {
             @Valid @RequestBody UpdateProfileRequest request
     ) {
         return profileService.updateMyProfile(
+                authentication.getName(),
+                request
+        );
+    }
+
+    @PatchMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changeMyPassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        profileService.changeMyPassword(
                 authentication.getName(),
                 request
         );
