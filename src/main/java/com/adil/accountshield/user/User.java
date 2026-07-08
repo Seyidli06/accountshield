@@ -38,6 +38,13 @@ public class User {
 
     private LocalDateTime lockedUntil;
 
+    private Boolean emailVerified;
+
+    @Column(unique = true)
+    private String emailVerificationToken;
+
+    private LocalDateTime emailVerificationTokenExpiresAt;
+
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
@@ -49,6 +56,10 @@ public class User {
 
         if (failedLoginAttempts == null) {
             failedLoginAttempts = 0;
+        }
+
+        if (emailVerified == null) {
+            emailVerified = false;
         }
     }
 

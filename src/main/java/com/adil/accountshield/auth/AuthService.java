@@ -13,12 +13,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 public class AuthService {
 
     private static final int MAX_FAILED_LOGIN_ATTEMPTS = 5;
     private static final Duration LOCK_DURATION = Duration.ofMinutes(15);
+    private static final Duration EMAIL_VERIFICATION_TOKEN_DURATION = Duration.ofHours(24);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -37,7 +39,7 @@ public class AuthService {
         this.userMapper = userMapper;
     }
 
-    public UserResponse register(RegisterRequest request) {
+    public RegisterResponse register(RegisterRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
         if (userRepository.existsByEmail(normalizedEmail)) {
@@ -47,19 +49,33 @@ public class AuthService {
             );
         }
 
+        String verificationToken = UUID.randomUUID().toString();
+
         User user = User.builder()
                 .name(request.name().trim())
                 .email(normalizedEmail)
                 .password(passwordEncoder.encode(request.password()))
                 .role(Role.USER)
                 .status(UserStatus.ACTIVE)
+                .failedLoginAttempts(0)
+                .lockedUntil(null)
+                .emailVerified(false)
+                .emailVerificationToken(verificationToken)
+                .emailVerificationTokenExpiresAt(
+                        LocalDateTime.now().plus(EMAIL_VERIFICATION_TOKEN_DURATION)
+                )
                 .build();
 
         User savedUser = userRepository.save(user);
 
-        return userMapper.toResponse(savedUser);
-    }
+        String verificationUrl = "/api/auth/verify-email?token=" + verificationToken;
 
+        return new RegisterResponse(
+                userMapper.toResponse(savedUser),
+                verificationToken,
+                verificationUrl
+        );
+    }
     public AuthResponse login(LoginRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
@@ -82,6 +98,13 @@ public class AuthService {
                 request.password(),
                 user.getPassword()
         );
+
+        if (Boolean.FALSE.equals(user.getEmailVerified())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Email address is not verified"
+            );
+        }
 
         if (!passwordMatches) {
             handleFailedLogin(user);
@@ -152,5 +175,33 @@ public class AuthService {
 
             userRepository.save(user);
         }
+    }
+
+    public EmailVerificationResponse verifyEmail(String token) {
+        User user = userRepository.findByEmailVerificationToken(token)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid verification token"
+                ));
+
+        if (Boolean.TRUE.equals(user.getEmailVerified())) {
+            return new EmailVerificationResponse("Email is already verified");
+        }
+
+        if (user.getEmailVerificationTokenExpiresAt() == null
+                || user.getEmailVerificationTokenExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Verification token has expired"
+            );
+        }
+
+        user.setEmailVerified(true);
+        user.setEmailVerificationToken(null);
+        user.setEmailVerificationTokenExpiresAt(null);
+
+        userRepository.save(user);
+
+        return new EmailVerificationResponse("Email verified successfully");
     }
 }

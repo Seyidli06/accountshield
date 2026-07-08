@@ -46,6 +46,11 @@ public class AdminSeeder implements CommandLineRunner {
                 .password(passwordEncoder.encode(adminPassword))
                 .role(Role.ADMIN)
                 .status(UserStatus.ACTIVE)
+                .failedLoginAttempts(0)
+                .lockedUntil(null)
+                .emailVerified(true)
+                .emailVerificationToken(null)
+                .emailVerificationTokenExpiresAt(null)
                 .build();
 
         userRepository.save(admin);

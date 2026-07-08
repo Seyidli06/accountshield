@@ -5,6 +5,7 @@ public record UserResponse(
         String name,
         String email,
         Role role,
-        UserStatus status
+        UserStatus status,
+        Boolean emailVerified
 ) {
 }
