@@ -21,3 +21,9 @@ spring:
 jwt:
   secret: "accountshield-super-secret-key-for-jwt-signing-minimum-32-bytes"
   expiration-ms: 86400000
+
+app:
+  admin:
+    name: Admin
+    email: admin@example.com
+    password: admin12345
