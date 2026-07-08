@@ -15,6 +15,8 @@ import java.util.List;
 @Service
 public class AdminUserService {
 
+
+
     private final UserRepository userRepository;
     private final UserMapper userMapper;
 
@@ -34,6 +36,11 @@ public class AdminUserService {
         User user = findUserById(id);
 
         user.setStatus(status);
+
+        if (status == UserStatus.ACTIVE) {
+            user.setFailedLoginAttempts(0);
+            user.setLockedUntil(null);
+        }
 
         User savedUser = userRepository.save(user);
 

@@ -2,7 +2,6 @@ package com.adil.accountshield.user;
 
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -35,6 +34,10 @@ public class User {
     @Column(nullable = false)
     private UserStatus status;
 
+    private Integer failedLoginAttempts;
+
+    private LocalDateTime lockedUntil;
+
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
@@ -43,6 +46,10 @@ public class User {
     void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
+
+        if (failedLoginAttempts == null) {
+            failedLoginAttempts = 0;
+        }
     }
 
     @PreUpdate
