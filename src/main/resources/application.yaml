@@ -22,6 +22,7 @@ spring:
 jwt:
   secret: ${JWT_SECRET:accountshield-super-secret-key-for-jwt-signing-minimum-32-bytes}
   expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  refresh-expiration-days: ${JWT_REFRESH_EXPIRATION_DAYS:7}
 
 app:
   admin:

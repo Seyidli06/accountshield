@@ -14,6 +14,12 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import com.adil.accountshield.token.RefreshToken;
+import com.adil.accountshield.token.RefreshTokenRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.annotation.Transactional;
+
+
 
 @Service
 public class AuthService {
@@ -26,18 +32,25 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final UserMapper userMapper;
+    private final RefreshTokenRepository refreshTokenRepository;
+
+    @Value("${jwt.refresh-expiration-days}")
+    private long refreshTokenExpirationDays;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            UserMapper userMapper
+            UserMapper userMapper,
+            RefreshTokenRepository refreshTokenRepository
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.userMapper = userMapper;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
+
 
     public RegisterResponse register(RegisterRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
@@ -124,10 +137,79 @@ public class AuthService {
 
         handleSuccessfulLogin(user);
 
-        String token = jwtService.generateToken(user);
+        String accessToken = jwtService.generateToken(user);
+        String refreshToken = createRefreshToken(user);
 
-        return new AuthResponse(token, "Bearer");
+        return new AuthResponse(accessToken, refreshToken, "Bearer");
     }
+
+    @Transactional
+    public AuthResponse refreshToken(RefreshTokenRequest request) {
+        RefreshToken existingRefreshToken = refreshTokenRepository.findByToken(request.refreshToken())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid refresh token"
+                ));
+
+        if (Boolean.TRUE.equals(existingRefreshToken.getRevoked())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Refresh token has been revoked"
+            );
+        }
+
+        if (existingRefreshToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            existingRefreshToken.setRevoked(true);
+            refreshTokenRepository.save(existingRefreshToken);
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Refresh token has expired"
+            );
+        }
+
+        User user = existingRefreshToken.getUser();
+
+        handleAccountLockStatus(user);
+
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "User account is not active"
+            );
+        }
+
+        if (Boolean.FALSE.equals(user.getEmailVerified())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Email address is not verified"
+            );
+        }
+
+        existingRefreshToken.setRevoked(true);
+        refreshTokenRepository.save(existingRefreshToken);
+
+        String newAccessToken = jwtService.generateToken(user);
+        String newRefreshToken = createRefreshToken(user);
+
+        return new AuthResponse(newAccessToken, newRefreshToken, "Bearer");
+    }
+
+    private String createRefreshToken(User user) {
+        String token = UUID.randomUUID().toString();
+
+        RefreshToken refreshToken = RefreshToken.builder()
+                .token(token)
+                .user(user)
+                .expiresAt(LocalDateTime.now().plusDays(refreshTokenExpirationDays))
+                .revoked(false)
+                .build();
+
+        refreshTokenRepository.save(refreshToken);
+
+        return token;
+    }
+
     private void handleAccountLockStatus(User user) {
         if (user.getStatus() == UserStatus.LOCKED
                 && user.getLockedUntil() != null

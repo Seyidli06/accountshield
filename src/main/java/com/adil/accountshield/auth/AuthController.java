@@ -25,6 +25,11 @@ public class AuthController {
         return authService.login(request);
     }
 
+    @PostMapping("/refresh")
+    public AuthResponse refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
+        return authService.refreshToken(request);
+    }
+
     @GetMapping("/verify-email")
     public EmailVerificationResponse verifyEmail(@RequestParam String token) {
         return authService.verifyEmail(token);
