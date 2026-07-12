@@ -20,7 +20,7 @@ The system also includes additional security features such as account lockout af
 
 ## Features
 
-### Must-Have Features
+### Main Features
 
 - User registration with name, email, and password
 - Unique email validation
